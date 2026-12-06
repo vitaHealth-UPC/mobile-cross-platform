@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tata/features/intake_execution/application/ports/reminder_scheduler.dart';
 import 'package:tata/features/intake_execution/infrastructure/notifications/local_reminder_scheduler.dart';
 import 'package:tata/l10n/generated/app_localizations_es.dart';
 import 'package:tata/shared/infrastructure/notifications/local_notification_platform.dart';
@@ -10,6 +11,12 @@ class _Plugin implements FlutterLocalNotificationsPlugin {
   final cancelled = <int>[];
   final pending = <PendingNotificationRequest>[];
   final active = <ActiveNotification>[];
+
+  NotificationAppLaunchDetails? launchDetails;
+
+  @override
+  Future<NotificationAppLaunchDetails?>
+  getNotificationAppLaunchDetails() async => launchDetails;
 
   @override
   Future<bool?> initialize({
@@ -39,6 +46,28 @@ class _Plugin implements FlutterLocalNotificationsPlugin {
 }
 
 void main() {
+  test('a voice action that launches the app selects its dose once', () async {
+    final plugin = _Plugin()
+      ..launchDetails = const NotificationAppLaunchDetails(
+        true,
+        notificationResponse: NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: 'intake_confirm_by_voice',
+          payload: 'intake:dose-a',
+        ),
+      );
+    final scheduler = LocalReminderScheduler(
+      texts: () async => AppLocalizationsEs(),
+      plugin: plugin,
+    );
+    expect(await scheduler.takeLaunchDose(), (
+      intakeId: 'dose-a',
+      byVoice: true,
+    ));
+    expect(await scheduler.takeLaunchDose(), isNull);
+  });
+
   test(
     'initialization keeps one callback shared by independent consumers',
     () async {
@@ -102,7 +131,7 @@ void main() {
         texts: () async => AppLocalizationsEs(),
         notifications: platform,
       );
-      final opened = <String>[];
+      final opened = <ReminderSelection>[];
       final subscription = scheduler.opened.listen(opened.add);
       await platform.initialize();
       for (final payload in [
@@ -120,7 +149,20 @@ void main() {
         );
       }
       await Future<void>.delayed(Duration.zero);
-      expect(opened, ['dose-a', 'e2a1424c-456a-4c33-bfd9-987221f18a1a']);
+      expect(opened, [
+        (intakeId: 'dose-a', byVoice: false),
+        (intakeId: 'e2a1424c-456a-4c33-bfd9-987221f18a1a', byVoice: false),
+      ]);
+      plugin.tapped!(
+        const NotificationResponse(
+          notificationResponseType:
+              NotificationResponseType.selectedNotificationAction,
+          actionId: 'intake_confirm_by_voice',
+          payload: 'intake:dose-b',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(opened.last, (intakeId: 'dose-b', byVoice: true));
       await subscription.cancel();
     },
   );

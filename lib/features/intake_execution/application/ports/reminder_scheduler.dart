@@ -1,5 +1,8 @@
 import '../readmodels/intake_reminder.dart';
 
+/// A selected reminder and whether its explicit voice action was used.
+typedef ReminderSelection = ({String intakeId, bool byVoice});
+
 /// Device notifications for doses, delivered even while the app is closed.
 abstract interface class ReminderScheduler {
   /// Asks for permission once and prepares the channel; never throws.
@@ -12,8 +15,8 @@ abstract interface class ReminderScheduler {
   Future<void> cancelAll();
 
   /// Dose identifiers of reminders the adult tapped while the app was running.
-  Stream<String> get opened;
+  Stream<ReminderSelection> get opened;
 
   /// Dose identifier of the reminder that launched the app, if any; read once.
-  Future<String?> takeLaunchDose();
+  Future<ReminderSelection?> takeLaunchDose();
 }

@@ -30,9 +30,9 @@ final class IntakeReminderSync {
   List<IntakeReminder>? _scheduled;
   Future<void> _queue = Future.value();
 
-  Stream<String> get opened => _scheduler.opened;
+  Stream<ReminderSelection> get opened => _scheduler.opened;
 
-  Future<String?> takeLaunchDose() => _scheduler.takeLaunchDose();
+  Future<ReminderSelection?> takeLaunchDose() => _scheduler.takeLaunchDose();
 
   /// Starts following [olderAdultId] when it is the adult of the session.
   Future<void> start(String olderAdultId) async {

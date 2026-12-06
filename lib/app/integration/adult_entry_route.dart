@@ -12,6 +12,7 @@ import '../../features/identity_subscription/presentation/navigation/pin_route.d
 import '../../features/intake_execution/application/ports/intake_sync.dart';
 import '../../features/intake_execution/application/ports/phrase_speaker.dart';
 import '../../features/intake_execution/application/services/intake_reminder_sync.dart';
+import '../../features/intake_execution/application/ports/reminder_scheduler.dart';
 import '../../features/intake_execution/presentation/bloc/agenda/agenda_bloc.dart';
 import '../../features/intake_execution/presentation/bloc/dose/dose_bloc.dart';
 import '../../features/intake_execution/presentation/bloc/home/home_bloc.dart';
@@ -109,7 +110,7 @@ class _AdultEntryRouteState extends State<AdultEntryRoute> {
   _Phase _phase = _Phase.loading;
   String? _name;
   String? _requestedDose;
-  StreamSubscription<String>? _reminderTaps;
+  StreamSubscription<ReminderSelection>? _reminderTaps;
 
   @override
   void initState() {
@@ -154,14 +155,20 @@ class _AdultEntryRouteState extends State<AdultEntryRoute> {
   Future<void> _followReminders() async {
     final reminders = widget.reminders;
     if (reminders == null || _reminderTaps != null) return;
-    _reminderTaps = reminders.opened.listen((id) {
-      if (!mounted) return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      _openDose(context, id);
-    });
+    _reminderTaps = reminders.opened.listen(_openReminder);
     await reminders.start(widget.olderAdultId);
     final launched = await reminders.takeLaunchDose();
-    if (launched != null && mounted) _openDose(context, launched);
+    if (launched != null) _openReminder(launched);
+  }
+
+  void _openReminder(ReminderSelection selection) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (selection.byVoice && widget.createVoiceBloc != null) {
+      unawaited(_openVoice(context, selection.intakeId));
+    } else {
+      unawaited(_openDose(context, selection.intakeId));
+    }
   }
 
   /// Storage or profile failures fall back to setup without a name; the server
