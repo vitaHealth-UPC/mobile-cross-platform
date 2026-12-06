@@ -6,10 +6,10 @@ enum DoseStatus { loading, ready, failure }
 /// Result of a confirmation attempt; only [ConfirmationOutcome.pendingSync]
 /// is not a server decision.
 enum ConfirmationOutcome {
-  /// Confirmed before the scheduled instant (Figma 563:291).
+  /// Confirmed on time, up to 15 minutes after the dose time (Figma 563:291).
   confirmed,
 
-  /// Confirmed after the scheduled instant (Figma 563:3770).
+  /// Confirmed after that grace (Figma 563:3770).
   late,
 
   /// The dose was already taken; no second record was created (563:2760).

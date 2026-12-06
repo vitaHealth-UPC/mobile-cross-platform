@@ -42,6 +42,15 @@ final class DoseBloc extends Bloc<DoseEvent, DoseState> {
         errorCode: code,
       ),
     });
+    if (!event.confirm) return;
+    final loaded = state.intake;
+    if (state.canConfirm) {
+      await _confirmDose(const DoseConfirmRequested(), emit);
+    } else if (loaded != null && loaded.taken) {
+      // The home may still show a dose confirmed elsewhere, for example from
+      // its notification: say it was already recorded.
+      await _finish(emit, loaded, ConfirmationOutcome.alreadyConfirmed);
+    }
   }
 
   Future<void> _confirmDose(

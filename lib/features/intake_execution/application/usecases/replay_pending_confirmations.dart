@@ -53,7 +53,12 @@ final class ReplayPendingConfirmations {
           await _local.acknowledgeConfirmation(owner, value.intake);
           resolved++;
         case AppFailure(
-          code: final code && ('INTAKE_NOT_FOUND' || 'INTAKE_NOT_CONFIRMABLE'),
+          // Too early only happens with a wrong device clock; retrying the
+          // same time would never succeed.
+          code: final code &&
+              ('INTAKE_NOT_FOUND' ||
+                  'INTAKE_NOT_CONFIRMABLE' ||
+                  'INTAKE_TOO_EARLY'),
         ):
           await _local.rejectConfirmation(owner, item.intakeId, code);
           resolved++;

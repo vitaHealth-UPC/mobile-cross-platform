@@ -89,14 +89,23 @@ final class ConsentBloc extends Bloc<ConsentEvent, ConsentState> {
       return;
     }
     if (event case InvitationSubmitted(:final text)) {
+      // An 8-character code is either a sign-in code for an adult already
+      // linked or the first linking code: an unknown sign-in code is then
+      // accepted as a linking code below.
       if (AccessCodeText.tryParse(text) case final code?) {
         final redeemed = await _consent.redeem(code);
         if (emit.isDone) return;
-        emit(switch (redeemed) {
-          AppSuccess(:final value) => ConsentState(redemption: value),
-          AppFailure(:final code) => ConsentState(errorCode: code),
-        });
-        return;
+        switch (redeemed) {
+          case AppSuccess(:final value):
+            emit(ConsentState(redemption: value));
+            return;
+          case AppFailure(code: final failure)
+              when failure != 'INVALID_LINKING_CODE':
+            emit(ConsentState(errorCode: failure));
+            return;
+          case AppFailure():
+            break;
+        }
       }
     }
     final AppResult<CareLink> result = switch (event) {

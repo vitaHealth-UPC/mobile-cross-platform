@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../l10n/generated/app_localizations.dart';
@@ -64,6 +65,7 @@ final class LocalReminderScheduler implements ReminderScheduler {
         ),
       );
       await _android?.requestNotificationsPermission();
+      await _askForExactAlarmsOnce();
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         await _plugin
             .resolvePlatformSpecificImplementation<
@@ -74,6 +76,21 @@ final class LocalReminderScheduler implements ReminderScheduler {
     } on Object {
       // Without permission the reminders inside the app still work.
     }
+  }
+
+  static const _exactAsked = 'intake_reminders.exact_alarms_asked';
+
+  /// Since Android 14 exact alarms need "Alarms & reminders", off by default;
+  /// without it a reminder may arrive up to an hour late. The system screen is
+  /// opened once per install, so a refusal is not asked again on every start.
+  Future<void> _askForExactAlarmsOnce() async {
+    final android = _android;
+    if (android == null) return;
+    if (await android.canScheduleExactNotifications() ?? true) return;
+    final preferences = await SharedPreferences.getInstance();
+    if (preferences.getBool(_exactAsked) ?? false) return;
+    await preferences.setBool(_exactAsked, true);
+    await android.requestExactAlarmsPermission();
   }
 
   @override

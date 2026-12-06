@@ -19,6 +19,7 @@ class DoseDetailScreen extends StatelessWidget {
     required this.onConfirm,
     required this.onBack,
     this.errorText,
+    this.notYetText,
     this.onBackHome,
     this.onMore,
     this.onMedications,
@@ -32,6 +33,9 @@ class DoseDetailScreen extends StatelessWidget {
   final VoidCallback onConfirm;
   final VoidCallback onBack;
   final String? errorText;
+
+  /// Why the dose cannot be confirmed yet, such as "from 7:30 a. m.".
+  final String? notYetText;
   final VoidCallback? onBackHome;
   final VoidCallback? onMore;
   final VoidCallback? onMedications;
@@ -50,6 +54,16 @@ class DoseDetailScreen extends StatelessWidget {
         bottomNavigationBar: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (pending && notYetText != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 0),
+                child: Text(
+                  notYetText!,
+                  key: const Key('dose-not-yet'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 15, color: TataColors.muted),
+                ),
+              ),
             if (pending)
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
