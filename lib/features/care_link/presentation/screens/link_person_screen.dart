@@ -7,7 +7,6 @@ import '../../../../shared/presentation/theme/tata_colors.dart';
 import '../../../../shared/presentation/theme/tata_typography.dart';
 import '../../application/readmodels/older_adult_profile.dart';
 import '../../domain/entities/care_link.dart';
-import '../../domain/value_objects/care_link_invitation.dart';
 
 /// Caregiver view of Figma 563:1440 using real profile and challenge receipts.
 /// Consent is read-only here; a caregiver cannot approve it for the adult.
@@ -38,12 +37,8 @@ class LinkPersonScreen extends StatelessWidget {
     final code = link?.code;
     final today = DateTime.now();
     final expired = code != null && !code.isValidAt(today.toUtc());
-    final invitation = code == null || link == null
-        ? null
-        : CareLinkInvitation(
-            caregiverId: link!.caregiverId,
-            code: code.value,
-          ).encode();
+    // The adult only types this short code: it identifies the link by itself.
+    final invitation = link == null ? null : code?.value;
     final birthday = profile.birthDate;
     final birthdayPending =
         today.month < birthday.month ||
@@ -96,8 +91,8 @@ class LinkPersonScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(text.temporaryCode, style: TataTypography.label),
                   const SizedBox(height: 8),
-                  // The invitation itself is what the adult needs: it is shown
-                  // in full, with its expiry, instead of a bare code.
+                  // The 8-character code is what the adult types, shown large
+                  // with its expiry.
                   Container(
                     key: const Key('link-invitation'),
                     width: double.infinity,
@@ -113,9 +108,11 @@ class LinkPersonScreen extends StatelessWidget {
                             children: [
                               SelectableText(
                                 invitation,
+                                key: const Key('link-code'),
                                 style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.35,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 3,
                                   color: TataColors.ink,
                                 ),
                               ),

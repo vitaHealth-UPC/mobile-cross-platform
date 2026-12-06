@@ -14,11 +14,12 @@ final class CareLinkApi {
   );
 
   /// Anonymous acceptance does not inherit an existing caregiver bearer.
-  Future<ApiResponse> accept(String caregiverId, String code) =>
+  /// The code alone is enough; a caregiver is sent only when it is known.
+  Future<ApiResponse> accept(String? caregiverId, String code) =>
       _client.request(
         'POST',
         'api/v1/care-links/acceptances',
-        body: {'caregiverId': caregiverId, 'code': code},
+        body: {'caregiverId': ?caregiverId, 'code': code},
       );
 
   Future<ApiResponse> link(String id, String token) => _client.request(

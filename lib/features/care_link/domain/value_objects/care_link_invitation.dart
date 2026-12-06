@@ -1,24 +1,35 @@
 import 'dart:convert';
 
-/// Versioned, copyable invitation carrying both fields required by acceptance.
-/// It is a transport envelope, not a session or proof that consent was granted.
+import 'access_code_text.dart';
+
+/// What the adult types to accept a care link: normally the 8-character code
+/// alone (`R4WD-8KTN`), which identifies the pending link by itself. The older
+/// `tata-link:v1:` envelope, which also carried the caregiver, is still read.
+/// It is a transport value, not a session or proof that consent was granted.
 final class CareLinkInvitation {
-  CareLinkInvitation({required this.caregiverId, required String code})
+  CareLinkInvitation({this.caregiverId, required String code})
     : code = code.trim().toUpperCase() {
-    if (caregiverId.isEmpty ||
-        caregiverId != caregiverId.trim() ||
-        RegExp(r'\s').hasMatch(caregiverId) ||
+    final caregiver = caregiverId;
+    if ((caregiver != null &&
+            (caregiver.isEmpty ||
+                caregiver != caregiver.trim() ||
+                RegExp(r'\s').hasMatch(caregiver))) ||
         this.code.isEmpty ||
         this.code.length > 32) {
       throw const FormatException('Invalid care invitation');
     }
   }
-  final String caregiverId;
+
+  /// Null when only the code was typed; the server then resolves the caregiver.
+  final String? caregiverId;
   final String code;
   static const _prefix = 'tata-link:v1:';
 
-  /// Parses bounded text pasted by the user without accepting arbitrary URLs.
+  /// Parses bounded text typed or pasted by the user without accepting URLs.
   factory CareLinkInvitation.fromText(String value) {
+    if (AccessCodeText.tryParse(value) case final code?) {
+      return CareLinkInvitation(code: code);
+    }
     final text = value.trim();
     if (text.length > 2048 || !text.startsWith(_prefix)) {
       throw const FormatException('Invalid care invitation');
@@ -35,13 +46,6 @@ final class CareLinkInvitation {
       code: body['code'] as String,
     );
   }
-
-  /// Produces a self-contained invitation without exporting a caregiver bearer.
-  String encode() =>
-      _prefix +
-      base64Url.encode(
-        utf8.encode(jsonEncode({'caregiverId': caregiverId, 'code': code})),
-      );
 
   @override
   String toString() => 'CareLinkInvitation[REDACTED]';
