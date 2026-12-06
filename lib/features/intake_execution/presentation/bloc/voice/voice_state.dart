@@ -23,6 +23,9 @@ enum VoicePhase {
 
   /// Recognition needs the server, so it cannot work offline.
   offline,
+
+  /// The server rejected a confirmation outside its allowed window.
+  tooEarly,
 }
 
 final class VoiceState {

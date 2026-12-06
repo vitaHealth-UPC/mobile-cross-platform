@@ -392,6 +392,20 @@ void main() {
       });
     }
 
+    test(
+      'an early confirmation stays pending and cannot be retried here',
+      () async {
+        voice.result = const AppFailure('INTAKE_TOO_EARLY');
+
+        final state = await speak();
+
+        expect(state.phase, VoicePhase.tooEarly);
+        expect(state.outcome, isNull);
+        expect(state.intake?.confirmable, isTrue);
+        expect(state.canStart, isFalse);
+      },
+    );
+
     test('a dose omitted meanwhile is shown as preserved', () async {
       voice.result = const AppFailure('INTAKE_NOT_CONFIRMABLE');
       reader.details = [AppSuccess(dose(status: IntakeStatus.omitted))];
