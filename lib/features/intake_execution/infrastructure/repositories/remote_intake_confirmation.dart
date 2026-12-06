@@ -39,8 +39,9 @@ final class RemoteIntakeConfirmation implements IntakeConfirmationReplay {
           confirmedAt != null) {
         return const AppFailure('INVALID_CONFIRMATION_TIME');
       }
-      if (response.status == 409 && code == 'INTAKE_NOT_CONFIRMABLE') {
-        return const AppFailure('INTAKE_NOT_CONFIRMABLE');
+      if (response.status == 409 &&
+          (code == 'INTAKE_NOT_CONFIRMABLE' || code == 'INTAKE_TOO_EARLY')) {
+        return AppFailure(code as String);
       }
       if (response.status == 404) {
         return const AppFailure('INTAKE_NOT_FOUND');

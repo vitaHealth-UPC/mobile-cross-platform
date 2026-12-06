@@ -20,8 +20,8 @@ final class FakeScheduler implements ReminderScheduler {
   final batches = <List<IntakeReminder>>[];
   var prepared = 0;
   var cancelled = 0;
-  final taps = StreamController<String>.broadcast();
-  String? launch;
+  final taps = StreamController<ReminderSelection>.broadcast();
+  ReminderSelection? launch;
 
   List<IntakeReminder> get current => batches.isEmpty ? const [] : batches.last;
 
@@ -39,10 +39,10 @@ final class FakeScheduler implements ReminderScheduler {
   }
 
   @override
-  Stream<String> get opened => taps.stream;
+  Stream<ReminderSelection> get opened => taps.stream;
 
   @override
-  Future<String?> takeLaunchDose() async => launch;
+  Future<ReminderSelection?> takeLaunchDose() async => launch;
 }
 
 void main() {

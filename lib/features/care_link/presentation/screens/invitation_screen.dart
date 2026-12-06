@@ -72,10 +72,15 @@ class _InvitationScreenState extends State<InvitationScreen> {
                       key: const Key('care-invitation'),
                       controller: _invitation,
                       enabled: !widget.loading,
-                      maxLines: 4,
+                      // One short code: a single large line is easier to read
+                      // and type than a box for a pasted text.
                       autocorrect: false,
                       enableSuggestions: false,
-                      style: const TextStyle(fontSize: 20, letterSpacing: 1),
+                      style: const TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 3,
+                      ),
                       textCapitalization: TextCapitalization.characters,
                       decoration: InputDecoration(
                         labelText: text.invitationLabel,

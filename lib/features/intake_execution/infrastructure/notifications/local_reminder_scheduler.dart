@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../../../../l10n/generated/app_localizations.dart';
@@ -31,6 +32,7 @@ final class LocalReminderScheduler implements ReminderScheduler {
       >();
 
   static const _prefix = 'intake:';
+  static const _voiceAction = 'intake_confirm_by_voice';
   static final _legacyId = RegExp(
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
   );
@@ -47,8 +49,16 @@ final class LocalReminderScheduler implements ReminderScheduler {
   Future<bool> _initialize() => _notifications.initialize();
 
   @override
-  Stream<String> get opened =>
-      _notifications.opened.map(_dose).where((id) => id != null).cast<String>();
+  Stream<ReminderSelection> get opened => _notifications.responses
+      .map(_selection)
+      .where((selection) => selection != null)
+      .cast<ReminderSelection>();
+
+  static ReminderSelection? _selection(NotificationResponse? response) {
+    final id = _dose(response?.payload);
+    if (id == null) return null;
+    return (intakeId: id, byVoice: response?.actionId == _voiceAction);
+  }
 
   @override
   Future<void> prepare() async {
@@ -64,6 +74,7 @@ final class LocalReminderScheduler implements ReminderScheduler {
         ),
       );
       await _android?.requestNotificationsPermission();
+      await _askForExactAlarmsOnce();
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         await _plugin
             .resolvePlatformSpecificImplementation<
@@ -74,6 +85,21 @@ final class LocalReminderScheduler implements ReminderScheduler {
     } on Object {
       // Without permission the reminders inside the app still work.
     }
+  }
+
+  static const _exactAsked = 'intake_reminders.exact_alarms_asked';
+
+  /// Since Android 14 exact alarms need "Alarms & reminders", off by default;
+  /// without it a reminder may arrive up to an hour late. The system screen is
+  /// opened once per install, so a refusal is not asked again on every start.
+  Future<void> _askForExactAlarmsOnce() async {
+    final android = _android;
+    if (android == null) return;
+    if (await android.canScheduleExactNotifications() ?? true) return;
+    final preferences = await SharedPreferences.getInstance();
+    if (preferences.getBool(_exactAsked) ?? false) return;
+    await preferences.setBool(_exactAsked, true);
+    await android.requestExactAlarmsPermission();
   }
 
   @override
@@ -106,6 +132,13 @@ final class LocalReminderScheduler implements ReminderScheduler {
             importance: Importance.high,
             priority: Priority.high,
             category: AndroidNotificationCategory.reminder,
+            actions: [
+              AndroidNotificationAction(
+                _voiceAction,
+                text.voiceTitle,
+                showsUserInterface: true,
+              ),
+            ],
           ),
           iOS: const DarwinNotificationDetails(),
         ),
@@ -128,11 +161,11 @@ final class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<String?> takeLaunchDose() async {
+  Future<ReminderSelection?> takeLaunchDose() async {
     if (_launchTaken || !await _initialize()) return null;
     _launchTaken = true;
     try {
-      return _dose(await _notifications.launchPayload());
+      return _selection(await _notifications.launchResponse());
     } on Object {
       return null;
     }

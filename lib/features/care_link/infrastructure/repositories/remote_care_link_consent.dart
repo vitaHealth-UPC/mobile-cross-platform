@@ -39,7 +39,8 @@ final class RemoteCareLinkConsent implements CareLinkConsent {
         }
         if (response.status != 200) return _failure(response);
         final link = CareLinkMapper.awaiting(response.body);
-        if (link.caregiverId != invitation.caregiverId) {
+        final expected = invitation.caregiverId;
+        if (expected != null && link.caregiverId != expected) {
           return const AppFailure('INVALID_RESPONSE');
         }
         final credential = CareLinkMapper.issued(

@@ -8,6 +8,7 @@ import '../bloc/dose/dose_event.dart';
 import '../bloc/dose/dose_state.dart';
 import '../screens/dose_detail_screen.dart';
 import '../screens/dose_outcome_screen.dart';
+import '../widgets/intake_labels.dart';
 
 /// Owns one [DoseBloc]: shows the dose, then the server-decided outcome.
 class DoseRoute extends StatelessWidget {
@@ -18,6 +19,7 @@ class DoseRoute extends StatelessWidget {
     required this.onBackHome,
     required this.onSessionInvalidated,
     this.clock = DateTime.now,
+    this.confirmOnOpen = false,
     this.onMore,
     this.onMedications,
     this.onAgenda,
@@ -30,13 +32,16 @@ class DoseRoute extends StatelessWidget {
   final VoidCallback onBackHome;
   final VoidCallback onSessionInvalidated;
   final Clock clock;
+
+  /// Confirms as soon as the dose loads: the home "I took it" button.
+  final bool confirmOnOpen;
   final VoidCallback? onMore;
   final VoidCallback? onMedications;
   final VoidCallback? onAgenda;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => createBloc()..add(const DoseRequested()),
+    create: (_) => createBloc()..add(DoseRequested(confirm: confirmOnOpen)),
     child: BlocConsumer<DoseBloc, DoseState>(
       listenWhen: (previous, current) =>
           previous.errorCode != current.errorCode,
@@ -57,9 +62,17 @@ class DoseRoute extends StatelessWidget {
           'NETWORK_UNAVAILABLE' => text.networkUnavailable,
           'RATE_LIMITED' => text.rateLimited,
           'INTAKE_NOT_CONFIRMABLE' => text.doseNotConfirmable,
+          'INTAKE_TOO_EARLY' => text.doseTooEarly,
           _ => text.homeErrorBody,
         };
         final now = clock();
+        final early = switch (state.intake) {
+          final intake? when intake.confirmable && !intake.confirmableAt(now) =>
+            text.doseConfirmableFrom(
+              intakeTime(context, intake.confirmableFrom),
+            ),
+          _ => null,
+        };
         return switch ((state.status, state.intake, state.outcome)) {
           (DoseStatus.ready, final intake?, final outcome?) =>
             DoseOutcomeScreen(
@@ -76,7 +89,8 @@ class DoseRoute extends StatelessWidget {
             intake: intake,
             now: now,
             confirming: state.confirming,
-            canConfirm: state.canConfirm,
+            canConfirm: state.canConfirm && early == null,
+            notYetText: early,
             errorText: error,
             onConfirm: () => bloc.add(const DoseConfirmRequested()),
             onBack: onBack,

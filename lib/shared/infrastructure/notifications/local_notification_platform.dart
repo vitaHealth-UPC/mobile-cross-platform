@@ -9,11 +9,12 @@ final class LocalNotificationPlatform {
     : plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin plugin;
-  final _opened = StreamController<String>.broadcast();
+  final _responses = StreamController<NotificationResponse>.broadcast();
   Future<bool>? _ready;
-  Future<String?>? _launch;
+  Future<NotificationResponse?>? _launch;
 
-  Stream<String> get opened => _opened.stream;
+  Stream<NotificationResponse> get responses => _responses.stream;
+  Stream<String> get opened => responses.map((response) => response.payload!);
 
   /// Initializes without requesting permission before a signed-in feature needs it.
   Future<bool> initialize() => _ready ??= () async {
@@ -29,7 +30,8 @@ final class LocalNotificationPlatform {
             ),
             onDidReceiveNotificationResponse: (response) {
               final payload = response.payload;
-              if (payload != null && payload.isNotEmpty) _opened.add(payload);
+              if (payload != null && payload.isNotEmpty)
+                _responses.add(response);
             },
           ) ??
           false;
@@ -39,11 +41,13 @@ final class LocalNotificationPlatform {
   }();
 
   /// A cached launch receipt lets each feature inspect only its own payload.
-  Future<String?> launchPayload() => _launch ??= () async {
+  Future<String?> launchPayload() async => (await launchResponse())?.payload;
+
+  Future<NotificationResponse?> launchResponse() => _launch ??= () async {
     if (!await initialize()) return null;
     final details = await plugin.getNotificationAppLaunchDetails();
     return details?.didNotificationLaunchApp == true
-        ? details?.notificationResponse?.payload
+        ? details?.notificationResponse
         : null;
   }();
 

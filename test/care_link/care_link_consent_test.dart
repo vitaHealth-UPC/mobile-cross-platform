@@ -17,10 +17,8 @@ import '../support/memory_session_store.dart';
 
 void main() {
   final now = DateTime.utc(2026, 10, 27);
-  final invitation = CareLinkInvitation(
-    caregiverId: 'caregiver-A',
-    code: 'tata-1234',
-  );
+  String legacyEnvelope(String caregiverId, String code) =>
+      'tata-link:v1:${base64Url.encode(utf8.encode(jsonEncode({'caregiverId': caregiverId, 'code': code})))}';
   Map<String, Object?> receipt({bool? decision, bool credential = true}) => {
     'id': 'link-A',
     'caregiverId': 'caregiver-A',
@@ -62,37 +60,44 @@ void main() {
     );
   }
 
-  test(
-    'invitation is versioned, bounded and preserves both acceptance fields',
-    () {
-      final copy = CareLinkInvitation.fromText(invitation.encode());
-      expect(copy.caregiverId, 'caregiver-A');
-      expect(copy.code, 'TATA-1234');
-      expect(copy.toString(), isNot(contains(copy.code)));
-      for (final invalid in [
-        'TATA-1234',
-        'https://example.com/invitation',
-        'tata-link:v2:any',
-        'tata-link:v1:!',
-        'x' * 2049,
-      ]) {
-        expect(
-          () => CareLinkInvitation.fromText(invalid),
-          throwsFormatException,
-        );
-      }
-    },
-  );
+  test('the typed 8-character code is enough on its own', () {
+    final typed = CareLinkInvitation.fromText(' r4wd 8ktn ');
+    expect(typed.code, 'R4WD-8KTN');
+    expect(typed.caregiverId, isNull);
+    expect(typed.toShareText(), 'R4WD-8KTN');
+    expect(CareLinkInvitation.fromText('R4WD8KTN').code, 'R4WD-8KTN');
+    expect(typed.toString(), isNot(contains(typed.code)));
+  });
+
+  test('the older envelope is still read, bounded and keeps both fields', () {
+    final copy = CareLinkInvitation.fromText(
+      legacyEnvelope('caregiver-A', 'tata-1234'),
+    );
+    expect(copy.caregiverId, 'caregiver-A');
+    expect(copy.code, 'TATA-1234');
+    expect(copy.toShareText(), legacyEnvelope('caregiver-A', 'TATA-1234'));
+    expect(
+      () => CareLinkInvitation.fromText('TATA-2345'),
+      throwsFormatException,
+    );
+    expect(copy.toString(), isNot(contains(copy.code)));
+    for (final invalid in [
+      'TATA-1234',
+      'https://example.com/invitation',
+      'tata-link:v2:any',
+      'tata-link:v1:!',
+      'x' * 2049,
+    ]) {
+      expect(() => CareLinkInvitation.fromText(invalid), throwsFormatException);
+    }
+  });
 
   test('acceptance grants only restricted scope; approval replaces it with scoped adult access', () async {
     final store = MemorySessionStore();
     final repo = repository(store, (request) async {
       if (request.url.path.endsWith('/acceptances')) {
         expect(request.headers.containsKey('Authorization'), false);
-        expect(jsonDecode(request.body), {
-          'caregiverId': 'caregiver-A',
-          'code': 'TATA-1234',
-        });
+        expect(jsonDecode(request.body), {'code': 'R4WD-8KTN'});
         return http.Response(jsonEncode(receipt()), 200);
       }
       expect(request.headers['Authorization'], 'Bearer setup-token');
@@ -110,7 +115,7 @@ void main() {
         200,
       );
     });
-    expect(await AcceptCareLink(repo)(invitation.encode()), isA<AppSuccess>());
+    expect(await AcceptCareLink(repo)('R4WD-8KTN'), isA<AppSuccess>());
     expect(store.current?.owner.role, SessionRole.linkSetup);
     expect(store.current?.owner.careLinkId, 'link-A');
     expect(await repo.pending(), isA<AppSuccess>());
@@ -150,7 +155,10 @@ void main() {
         calls++;
         return http.Response('{}', 200);
       });
-      expect(await repo.accept(invitation), isA<AppFailure>());
+      expect(
+        await repo.accept(CareLinkInvitation(code: 'R4WD-8KTN')),
+        isA<AppFailure>(),
+      );
       expect(await repo.decide(true), isA<AppFailure>());
       expect(store.current?.accessToken, 'existing-token');
     }
@@ -194,7 +202,7 @@ void main() {
         started.complete();
         return response.future;
       });
-      final acceptance = repo.accept(invitation);
+      final acceptance = repo.accept(CareLinkInvitation(code: 'R4WD-8KTN'));
       await started.future;
       await store.replace(null, expectedGeneration: store.generation);
       response.complete(http.Response(jsonEncode(receipt()), 200));

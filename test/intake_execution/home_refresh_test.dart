@@ -154,9 +154,12 @@ void main() {
     expect(reader.reads, 1);
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
+    // Closing the covering screen reloads at once: it may have confirmed a
+    // dose, even one opened from a notification.
+    expect(reader.reads, 2);
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
-    expect(reader.reads, 2);
+    expect(reader.reads, 3);
     await close(tester);
   });
 

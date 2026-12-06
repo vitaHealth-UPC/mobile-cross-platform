@@ -45,6 +45,7 @@ class VoiceConfirmationScreen extends StatelessWidget {
         text.voicePermissionOff,
         TataColors.errorText,
       ),
+      VoicePhase.tooEarly => (text.doseNotConfirmable, TataColors.errorText),
       VoicePhase.unavailable ||
       VoicePhase.disabled ||
       VoicePhase.offline => (text.voiceUnavailable, TataColors.errorText),
@@ -56,6 +57,7 @@ class VoiceConfirmationScreen extends StatelessWidget {
       VoicePhase.unavailable => text.voiceUnavailableHint,
       VoicePhase.disabled => text.voiceDisabledHint,
       VoicePhase.offline => text.voiceOfflineHint,
+      VoicePhase.tooEarly => text.doseTooEarly,
       _ => null,
     };
     return Scaffold(

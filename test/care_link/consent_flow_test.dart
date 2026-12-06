@@ -8,7 +8,6 @@ import 'package:tata/app/tata_app.dart';
 import 'package:tata/features/care_link/application/usecases/accept_care_link.dart';
 import 'package:tata/features/care_link/application/usecases/register_consent.dart';
 import 'package:tata/features/care_link/application/usecases/withdraw_consent.dart';
-import 'package:tata/features/care_link/domain/value_objects/care_link_invitation.dart';
 import 'package:tata/features/care_link/infrastructure/remote/care_link_api.dart';
 import 'package:tata/features/care_link/infrastructure/repositories/remote_care_link_consent.dart';
 import 'package:tata/features/care_link/presentation/bloc/consent/consent_bloc.dart';
@@ -64,8 +63,13 @@ void main() {
           baseUrl: Uri.parse('https://example.com/'),
           client: MockClient((request) async {
             switch (request.url.path) {
+              // The typed code is not a sign-in code, so it is accepted as
+              // the first linking code.
+              case '/api/v1/care-links/access-code-redemptions':
+                return http.Response('{"code":"INVALID_LINKING_CODE"}', 400);
               case '/api/v1/care-links/acceptances':
                 expect(request.headers.containsKey('Authorization'), false);
+                expect(jsonDecode(request.body), {'code': 'R4WD-8KTN'});
                 return http.Response(jsonEncode(body()), 200);
               case '/api/v1/sessions/current':
                 expect(
@@ -150,13 +154,9 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('login-adult-entry')));
         await tester.tap(find.byKey(const Key('login-adult-entry')));
         await tester.pumpAndSettle();
-        final invitation = CareLinkInvitation(
-          caregiverId: 'caregiver-A',
-          code: 'TATA-TEST',
-        );
         await tester.enterText(
           find.byKey(const Key('care-invitation')),
-          invitation.encode(),
+          'r4wd 8ktn',
         );
         await tester.ensureVisible(
           find.widgetWithText(ElevatedButton, 'Ingresar'),

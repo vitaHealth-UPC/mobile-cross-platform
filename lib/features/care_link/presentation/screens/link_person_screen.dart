@@ -38,12 +38,14 @@ class LinkPersonScreen extends StatelessWidget {
     final code = link?.code;
     final today = DateTime.now();
     final expired = code != null && !code.isValidAt(today.toUtc());
-    final invitation = code == null || link == null
+    final invitation = link == null || code == null
         ? null
         : CareLinkInvitation(
             caregiverId: link!.caregiverId,
             code: code.value,
-          ).encode();
+          ).toShareText();
+    final legacy =
+        code != null && CareLinkInvitation.standaloneCode(code.value) == null;
     final birthday = profile.birthDate;
     final birthdayPending =
         today.month < birthday.month ||
@@ -96,8 +98,8 @@ class LinkPersonScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(text.temporaryCode, style: TataTypography.label),
                   const SizedBox(height: 8),
-                  // The invitation itself is what the adult needs: it is shown
-                  // in full, with its expiry, instead of a bare code.
+                  // The 8-character code is what the adult types, shown large
+                  // with its expiry.
                   Container(
                     key: const Key('link-invitation'),
                     width: double.infinity,
@@ -112,10 +114,12 @@ class LinkPersonScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SelectableText(
-                                invitation,
+                                code!.value,
+                                key: const Key('link-code'),
                                 style: const TextStyle(
-                                  fontSize: 13,
-                                  height: 1.35,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 3,
                                   color: TataColors.ink,
                                 ),
                               ),
@@ -123,9 +127,11 @@ class LinkPersonScreen extends StatelessWidget {
                               Text(
                                 expired
                                     ? text.invitationExpired
+                                    : legacy
+                                    ? text.legacyInvitationCopyHint
                                     : text.invitationValidUntil(
                                         TimeOfDay.fromDateTime(
-                                          code!.expiresAt.toLocal(),
+                                          code.expiresAt.toLocal(),
                                         ).format(context),
                                       ),
                                 style: TextStyle(
