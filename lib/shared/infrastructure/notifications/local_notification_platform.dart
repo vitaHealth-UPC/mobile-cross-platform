@@ -30,8 +30,9 @@ final class LocalNotificationPlatform {
             ),
             onDidReceiveNotificationResponse: (response) {
               final payload = response.payload;
-              if (payload != null && payload.isNotEmpty)
+              if (payload != null && payload.isNotEmpty) {
                 _responses.add(response);
+              }
             },
           ) ??
           false;
