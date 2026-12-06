@@ -7,6 +7,7 @@ import '../../../../shared/presentation/theme/tata_colors.dart';
 import '../../../../shared/presentation/theme/tata_typography.dart';
 import '../../application/readmodels/older_adult_profile.dart';
 import '../../domain/entities/care_link.dart';
+import '../../domain/value_objects/care_link_invitation.dart';
 
 /// Caregiver view of Figma 563:1440 using real profile and challenge receipts.
 /// Consent is read-only here; a caregiver cannot approve it for the adult.
@@ -37,8 +38,14 @@ class LinkPersonScreen extends StatelessWidget {
     final code = link?.code;
     final today = DateTime.now();
     final expired = code != null && !code.isValidAt(today.toUtc());
-    // The adult only types this short code: it identifies the link by itself.
-    final invitation = link == null ? null : code?.value;
+    final invitation = link == null || code == null
+        ? null
+        : CareLinkInvitation(
+            caregiverId: link!.caregiverId,
+            code: code.value,
+          ).toShareText();
+    final legacy =
+        code != null && CareLinkInvitation.standaloneCode(code.value) == null;
     final birthday = profile.birthDate;
     final birthdayPending =
         today.month < birthday.month ||
@@ -107,7 +114,7 @@ class LinkPersonScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SelectableText(
-                                invitation,
+                                code!.value,
                                 key: const Key('link-code'),
                                 style: const TextStyle(
                                   fontSize: 30,
@@ -120,6 +127,8 @@ class LinkPersonScreen extends StatelessWidget {
                               Text(
                                 expired
                                     ? text.invitationExpired
+                                    : legacy
+                                    ? text.legacyInvitationCopyHint
                                     : text.invitationValidUntil(
                                         TimeOfDay.fromDateTime(
                                           code!.expiresAt.toLocal(),

@@ -1720,6 +1720,7 @@
   },
   "tmNoStock": "No stock recorded",
   "tmStockNotSaved": "The medication was saved, but not its initial stock. Add it from Inventory.",
+  "legacyInvitationCopyHint": "Copy the full invitation and share it with your family member.",
   "invitationValidUntil": "Expires at {time}. Your family member types it in “I'm the older adult”.",
   "@invitationValidUntil": {
     "placeholders": {

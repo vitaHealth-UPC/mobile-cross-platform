@@ -24,10 +24,26 @@ final class CareLinkInvitation {
   final String? caregiverId;
   final String code;
   static const _prefix = 'tata-link:v1:';
+  static final _legacyCode = RegExp(r'^TATA-[0-9]{4}$');
+
+  static String? standaloneCode(String raw) {
+    final code = AccessCodeText.tryParse(raw);
+    return code != null && !_legacyCode.hasMatch(code) ? code : null;
+  }
+
+  /// Shares only the code where supported, or the legacy invitation otherwise.
+  String toShareText() {
+    if (standaloneCode(code) case final shortCode?) return shortCode;
+    if (caregiverId == null) throw const FormatException('Missing caregiver');
+    return _prefix +
+        base64Url.encode(
+          utf8.encode(jsonEncode({'caregiverId': caregiverId, 'code': code})),
+        );
+  }
 
   /// Parses bounded text typed or pasted by the user without accepting URLs.
   factory CareLinkInvitation.fromText(String value) {
-    if (AccessCodeText.tryParse(value) case final code?) {
+    if (standaloneCode(value) case final code?) {
       return CareLinkInvitation(code: code);
     }
     final text = value.trim();

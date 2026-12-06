@@ -64,6 +64,7 @@ void main() {
     final typed = CareLinkInvitation.fromText(' r4wd 8ktn ');
     expect(typed.code, 'R4WD-8KTN');
     expect(typed.caregiverId, isNull);
+    expect(typed.toShareText(), 'R4WD-8KTN');
     expect(CareLinkInvitation.fromText('R4WD8KTN').code, 'R4WD-8KTN');
     expect(typed.toString(), isNot(contains(typed.code)));
   });
@@ -74,6 +75,11 @@ void main() {
     );
     expect(copy.caregiverId, 'caregiver-A');
     expect(copy.code, 'TATA-1234');
+    expect(copy.toShareText(), legacyEnvelope('caregiver-A', 'TATA-1234'));
+    expect(
+      () => CareLinkInvitation.fromText('TATA-2345'),
+      throwsFormatException,
+    );
     expect(copy.toString(), isNot(contains(copy.code)));
     for (final invalid in [
       'TATA-1234',

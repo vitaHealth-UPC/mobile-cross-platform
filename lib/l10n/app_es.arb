@@ -1894,6 +1894,7 @@
   },
   "tmNoStock": "Sin stock registrado",
   "tmStockNotSaved": "El medicamento se guardó, pero no su stock inicial. Regístralo desde Inventario.",
+  "legacyInvitationCopyHint": "Copia la invitación completa y compártela con tu familiar.",
   "invitationValidUntil": "Vence a las {time}. Tu familiar lo escribe en «Soy adulto mayor».",
   "@invitationValidUntil": {
     "placeholders": {
