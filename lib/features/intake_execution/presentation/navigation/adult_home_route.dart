@@ -25,6 +25,7 @@ class AdultHomeRoute extends StatefulWidget {
     this.onOpenAgenda,
     this.onOpenMedications,
     this.onOpenDose,
+    this.onConfirmDose,
     this.sync,
   });
 
@@ -43,6 +44,9 @@ class AdultHomeRoute extends StatefulWidget {
   final Future<void> Function()? onOpenMedications;
   final Future<void> Function(String intakeId)? onOpenDose;
 
+  /// Confirms one dose from the home and shows its outcome, then reloads.
+  final Future<void> Function(String intakeId)? onConfirmDose;
+
   /// Sends confirmations saved offline while this screen is open.
   final IntakeSync? sync;
 
@@ -57,6 +61,7 @@ class _AdultHomeRouteState extends State<AdultHomeRoute> {
   IntakeSyncStatus? _syncStatus;
   Timer? _refreshTimer;
   bool _accessLost = false;
+  Animation<double>? _covering;
 
   @override
   void initState() {
@@ -77,6 +82,23 @@ class _AdultHomeRouteState extends State<AdultHomeRoute> {
       _syncStatus = sync.status;
       _syncChanges = sync.changes.listen(_syncChanged);
       unawaited(sync.request());
+    }
+  }
+
+  /// A screen opened over the home, even from a notification, may have
+  /// confirmed a dose: the home reloads once that screen closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final covering = ModalRoute.of(context)?.secondaryAnimation;
+    if (covering == _covering) return;
+    _covering?.removeStatusListener(_coveringChanged);
+    _covering = covering?..addStatusListener(_coveringChanged);
+  }
+
+  void _coveringChanged(AnimationStatus status) {
+    if (status == AnimationStatus.dismissed && mounted && !_accessLost) {
+      _bloc.add(const HomeRequested(background: true));
     }
   }
 
@@ -102,6 +124,7 @@ class _AdultHomeRouteState extends State<AdultHomeRoute> {
 
   @override
   void dispose() {
+    _covering?.removeStatusListener(_coveringChanged);
     _lifecycle.dispose();
     _refreshTimer?.cancel();
     _syncChanges?.cancel();
@@ -164,6 +187,10 @@ class _AdultHomeRouteState extends State<AdultHomeRoute> {
           },
           onOpenDose: switch (widget.onOpenDose) {
             final open? => (id) => _returnFrom(open(id)),
+            null => null,
+          },
+          onConfirmDose: switch (widget.onConfirmDose) {
+            final confirm? => (id) => _returnFrom(confirm(id)),
             null => null,
           },
         );

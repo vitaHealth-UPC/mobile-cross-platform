@@ -128,6 +128,53 @@ void main() {
       });
     }
 
+    test('the home button confirms right after the dose loads', () async {
+      final fake = FakeIntakes(
+        detailResults: [AppSuccess(pending)],
+        confirmResult: AppSuccess(
+          ConfirmationReceipt(
+            intake: dose(
+              'd1',
+              IntakeStatus.confirmed,
+              DateTime(2026, 11, 3, 8),
+            ),
+            alreadyConfirmed: false,
+          ),
+        ),
+      );
+      final subject = bloc(fake)..add(const DoseRequested(confirm: true));
+      final done = await subject.stream.firstWhere((s) => s.outcome != null);
+      await subject.close();
+      expect(done.outcome, ConfirmationOutcome.confirmed);
+      expect(fake.confirmed, ['d1']);
+    });
+
+    test('the home button on a dose taken elsewhere says so', () async {
+      final fake = FakeIntakes(
+        detailResults: [
+          AppSuccess(
+            dose('d1', IntakeStatus.confirmed, DateTime(2026, 11, 3, 8)),
+          ),
+        ],
+      );
+      final subject = bloc(fake)..add(const DoseRequested(confirm: true));
+      final done = await subject.stream.firstWhere((s) => s.outcome != null);
+      await subject.close();
+      expect(done.outcome, ConfirmationOutcome.alreadyConfirmed);
+      expect(fake.confirmed, isEmpty);
+    });
+
+    test('a too early answer from the server keeps the dose pending', () async {
+      final fake = FakeIntakes(
+        detailResults: [AppSuccess(pending)],
+        confirmResult: const AppFailure('INTAKE_TOO_EARLY'),
+      );
+      final state = await confirmWith(fake);
+      expect(state.outcome, isNull);
+      expect(state.errorCode, 'INTAKE_TOO_EARLY');
+      expect(state.intake?.confirmable, isTrue);
+    });
+
     test('409 is reread: an omission is preserved, not assumed', () async {
       final fake = FakeIntakes(
         detailResults: [
@@ -410,5 +457,30 @@ void main() {
         expect(find.text('Vitamina D3'), findsNothing);
       },
     );
+
+    testWidgets('a dose more than 30 minutes ahead cannot be confirmed yet', (
+      tester,
+    ) async {
+      phone(tester);
+      final fake = FakeIntakes(detailResults: [AppSuccess(pending)]);
+      await tester.pumpWidget(
+        host(
+          DoseRoute(
+            createBloc: () => bloc(fake),
+            clock: () => DateTime(2026, 11, 3, 7, 20),
+            onBack: () {},
+            onBackHome: () {},
+            onSessionInvalidated: () {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('dose-not-yet')), findsOneWidget);
+      expect(find.textContaining('7:30 a.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Confirmar toma'));
+      await tester.pumpAndSettle();
+      expect(fake.confirmed, isEmpty);
+    });
   });
 }

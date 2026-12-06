@@ -1836,5 +1836,9 @@
       }
     }
   },
-  "adultStartButton": "I'm the older adult"
+  "adultStartButton": "I'm the older adult",
+  "homeTakenButton": "I took it",
+  "homeTakenFrom": "You can mark it from {time}",
+  "doseTooEarly": "It is still early for this dose. It can be confirmed from 30 minutes before its time.",
+  "doseConfirmableFrom": "You can confirm it from {time}."
 }

@@ -2010,5 +2010,11 @@
       }
     }
   },
-  "adultStartButton": "Soy adulto mayor"
+  "adultStartButton": "Soy adulto mayor",
+  "homeTakenButton": "Ya la tomé",
+  "homeTakenFrom": "Podrás marcarla desde las {time}",
+  "@homeTakenFrom": {"placeholders": {"time": {"type": "String"}}},
+  "doseTooEarly": "Todavía es temprano para esta toma. Se puede confirmar desde 30 minutos antes de su hora.",
+  "doseConfirmableFrom": "Podrás confirmarla desde las {time}.",
+  "@doseConfirmableFrom": {"placeholders": {"time": {"type": "String"}}}
 }

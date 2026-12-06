@@ -131,7 +131,7 @@ class LinkPersonScreen extends StatelessWidget {
                                     ? text.legacyInvitationCopyHint
                                     : text.invitationValidUntil(
                                         TimeOfDay.fromDateTime(
-                                          code!.expiresAt.toLocal(),
+                                          code.expiresAt.toLocal(),
                                         ).format(context),
                                       ),
                                 style: TextStyle(

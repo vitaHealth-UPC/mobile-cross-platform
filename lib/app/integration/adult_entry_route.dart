@@ -326,30 +326,34 @@ class _AdultEntryRouteState extends State<AdultEntryRoute> {
     );
   }
 
-  Future<void> _openDose(BuildContext context, String intakeId) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (routeContext) => DoseRoute(
-            createBloc: () => widget.createDoseBloc(intakeId),
-            onMedications: widget.treatments == null
-                ? null
-                : () {
-                    _openMedications(this.context);
-                  },
-            onAgenda: () {
-              _openAgenda(this.context);
-            },
-            onBack: () => Navigator.of(routeContext).pop(),
-            onBackHome: () =>
-                Navigator.of(routeContext).popUntil((route) => route.isFirst),
-            onSessionInvalidated: () => _leaveForRevalidation(routeContext),
-            onMore: () {
-              Navigator.of(routeContext).popUntil((route) => route.isFirst);
-              _openMore(this.context);
-            },
-          ),
-        ),
-      );
+  Future<void> _openDose(
+    BuildContext context,
+    String intakeId, {
+    bool confirm = false,
+  }) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (routeContext) => DoseRoute(
+        createBloc: () => widget.createDoseBloc(intakeId),
+        confirmOnOpen: confirm,
+        onMedications: widget.treatments == null
+            ? null
+            : () {
+                _openMedications(this.context);
+              },
+        onAgenda: () {
+          _openAgenda(this.context);
+        },
+        onBack: () => Navigator.of(routeContext).pop(),
+        onBackHome: () =>
+            Navigator.of(routeContext).popUntil((route) => route.isFirst),
+        onSessionInvalidated: () => _leaveForRevalidation(routeContext),
+        onMore: () {
+          Navigator.of(routeContext).popUntil((route) => route.isFirst);
+          _openMore(this.context);
+        },
+      ),
+    ),
+  );
 
   /// The adult's own notes; their bar returns to the home or to the other destinations.
   Future<void> _openNotes(BuildContext context) {
@@ -467,6 +471,8 @@ class _AdultEntryRouteState extends State<AdultEntryRoute> {
             ? null
             : () => _openMedications(context),
         onOpenDose: (intakeId) => _openDose(context, intakeId),
+        onConfirmDose: (intakeId) =>
+            _openDose(context, intakeId, confirm: true),
         onOpenVoice: widget.createVoiceBloc == null
             ? null
             : (intakeId) => _openVoice(context, intakeId),

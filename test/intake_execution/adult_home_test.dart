@@ -280,11 +280,10 @@ void main() {
         intake('a', IntakeStatus.pending, DateTime(2026, 11, 3, 7, 30)),
         onDose: (id) async => opened.add(id),
       );
-      await tester.scrollUntilVisible(find.text('Es hora de tu toma'), 200);
-      expect(
-        find.text('Losartán 50 mg. Confirma cuando la hayas tomado.'),
-        findsOneWidget,
-      );
+      // The main card moves to the due dose instead of the later one, so the
+      // main button and voice act on it.
+      expect(find.text('Es hora de tu toma'), findsOneWidget);
+      expect(find.text('7:30 a. m.'), findsOneWidget);
       expect(find.text('Segundo recordatorio'), findsNothing);
       await tester.tap(find.text('Es hora de tu toma'));
       await tester.pumpAndSettle();
@@ -303,7 +302,8 @@ void main() {
         find.text('La toma sigue pendiente. Confírmala cuando la realices.'),
         findsOneWidget,
       );
-      expect(find.text('Es hora de tu toma'), findsNothing);
+      // Only the main card says it is time; the notice is the second reminder.
+      expect(find.text('Es hora de tu toma'), findsOneWidget);
     });
 
     for (final (label, dose) in [

@@ -34,6 +34,7 @@ final class RemoteVoiceConfirmation implements VoiceConfirmation {
       final code = body is Map<String, dynamic> ? body['title'] : null;
       if (response.status == 409 &&
           (code == 'INTAKE_NOT_CONFIRMABLE' ||
+              code == 'INTAKE_TOO_EARLY' ||
               code == 'VOICE_CONFIRMATION_DISABLED')) {
         return AppFailure(code as String);
       }

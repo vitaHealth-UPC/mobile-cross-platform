@@ -53,6 +53,18 @@ final class Intake {
   /// True while this device holds an unsent confirmation of the dose.
   bool get queued => localConfirmation == LocalConfirmation.queued;
 
+  /// Mirrors the backend: a dose may be recorded from 30 minutes before its
+  /// time, never earlier, since taking it hours ahead shortens the gap with
+  /// the previous dose.
+  static const confirmableBefore = Duration(minutes: 30);
+
+  /// First instant (UTC) at which the dose may be recorded as taken.
+  DateTime get confirmableFrom => scheduledAt.subtract(confirmableBefore);
+
+  /// Pending and already inside its window at [now].
+  bool confirmableAt(DateTime now) =>
+      confirmable && !now.toUtc().isBefore(confirmableFrom);
+
   /// Only pending evidence accepts a confirmation; the server still decides.
   /// A queued dose is not offered again, so it cannot be taken twice by mistake.
   bool get confirmable => status == IntakeStatus.pending && !queued;
