@@ -122,6 +122,8 @@ final class VoiceBloc extends Bloc<VoiceEvent, VoiceState> {
         emit(state.copyWith(phase: VoicePhase.disabled));
       case AppFailure(code: 'NETWORK_UNAVAILABLE'):
         emit(state.copyWith(phase: VoicePhase.offline));
+      case AppFailure(code: 'INTAKE_TOO_EARLY'):
+        emit(state.copyWith(phase: VoicePhase.tooEarly));
       case AppFailure(code: 'INTAKE_NOT_CONFIRMABLE'):
         await _reconcile(emit);
       case AppFailure(:final code):
